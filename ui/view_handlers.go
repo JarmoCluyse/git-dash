@@ -6,9 +6,12 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/jarmocluyse/git-dash/internal/config"
+	"github.com/jarmocluyse/git-dash/internal/repomanager"
 	theme "github.com/jarmocluyse/git-dash/internal/theme/types"
 	"github.com/jarmocluyse/git-dash/ui/pages/details"
 	"github.com/jarmocluyse/git-dash/ui/pages/settings"
+	"github.com/jarmocluyse/git-dash/ui/size"
 	"github.com/jarmocluyse/git-dash/ui/types"
 )
 
@@ -46,7 +49,7 @@ func (m Model) View() string {
 // renderListView renders the main repository list view.
 func (m Model) renderListView() string {
 	styles := CreateStyleConfig(m.Config.Theme)
-	renderer := NewListViewRenderer(styles, m.Config.Theme)
+	renderer := NewListViewRenderer(styles, m.Config.Theme, m.SizeService, m.RepoManager, m.Config)
 
 	// Get all navigable items
 	allItems := m.getNavigableItems()
@@ -58,10 +61,7 @@ func (m Model) renderListView() string {
 
 	// Clamp to actual item bounds
 	if start >= len(allItems) {
-		start = len(allItems) - 1
-		if start < 0 {
-			start = 0
-		}
+		start = max(len(allItems)-1, 0)
 	}
 	if end > len(allItems) {
 		end = len(allItems)
@@ -77,21 +77,21 @@ func (m Model) renderListView() string {
 	relativeCursor := m.Cursor - m.ScrollOffset
 
 	// Get summary data from repo manager
-	summaryData := m.Dependencies.GetRepoManager().GetSummary()
+	summaryData := m.RepoManager.GetSummary()
 	configTitle := m.Config.Title
 
-	return renderer.RenderNavigable(visibleItems, &summaryData, relativeCursor, m.Width, m.Height, m.Config.Keybindings.Actions, configTitle)
+	return renderer.RenderNavigable(visibleItems, &summaryData, relativeCursor, m.SizeService.GetWidth(), m.SizeService.GetHeight(), m.Config.Keybindings.Actions, configTitle)
 }
 
 // renderSettingsView renders the settings view.
 func (m Model) renderSettingsView() string {
-	theme := m.Dependencies.GetThemeService().GetTheme()
+	theme := m.ThemeService.GetTheme()
 	styles := CreateStyleConfig(*theme)
-	renderer := NewSettingsRenderer(styles, *theme)
+	renderer := NewSettingsRenderer(styles, *theme, m.SizeService, m.RepoManager, m.Config)
 
 	// Prepare settings data
 	data := settings.SettingsData{
-		Repositories: m.Dependencies.GetRepoManager().GetItems(),
+		Repositories: m.RepoManager.GetItems(),
 		Actions:      m.Config.Keybindings.Actions,
 		Theme:        m.Config.Theme,
 		Keybindings:  m.Config.Keybindings,
@@ -108,11 +108,11 @@ func (m Model) renderSettingsView() string {
 		currentSection = settings.RepositoriesSection
 	}
 
-	return renderer.Render(data, currentSection, m.SettingsCursor, m.Width, m.Height, m.ThemeEditMode, m.ThemeEditValue, m.ActionEditMode, m.ActionEditValue, m.ActionEditFieldType, m.ActionEditItemIndex, m.RepoActiveSection, m.RepoExplorer, m.RepoPasteMode, m.RepoPasteValue)
+	return renderer.Render(data, currentSection, m.SettingsCursor, m.SizeService.GetWidth(), m.SizeService.GetHeight(), m.ThemeEditMode, m.ThemeEditValue, m.ActionEditMode, m.ActionEditValue, m.ActionEditFieldType, m.ActionEditItemIndex, m.RepoActiveSection, m.RepoExplorer, m.RepoPasteMode, m.RepoPasteValue, m.ScrollOffset)
 }
 
 // NewDetailsViewRenderer creates a new details view renderer with the given styles and theme.
-func NewDetailsViewRenderer(styles StyleConfig, themeConfig theme.Theme) *details.Renderer {
+func NewDetailsViewRenderer(styles StyleConfig, themeConfig theme.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *details.Renderer {
 	detailsStyles := details.StyleConfig{
 		Item:         styles.Item,
 		SelectedItem: styles.SelectedItem,
@@ -122,7 +122,7 @@ func NewDetailsViewRenderer(styles StyleConfig, themeConfig theme.Theme) *detail
 		Border:       styles.Border,
 		Title:        styles.Item.Bold(true),
 	}
-	return details.NewRenderer(detailsStyles, themeConfig)
+	return details.NewRenderer(detailsStyles, themeConfig, sizeService, repomanager, config)
 }
 
 // renderDetailsView renders the repository details view.
@@ -133,8 +133,8 @@ func (m Model) renderDetailsView() string {
 	}
 
 	styles := CreateStyleConfig(m.Config.Theme)
-	renderer := NewDetailsViewRenderer(styles, m.Config.Theme)
-	return renderer.Render(*m.SelectedNavItem, m.Width, m.Height)
+	renderer := NewDetailsViewRenderer(styles, m.Config.Theme, m.SizeService, m.RepoManager, m.Config)
+	return renderer.Render(*m.SelectedNavItem, m.SizeService.GetWidth(), m.SizeService.GetHeight())
 }
 
 // renderHelpModal renders the help modal overlay on top of the background view.
@@ -218,8 +218,8 @@ func (m Model) renderHelpModal(backgroundView string) string {
 	styledModal := styles.HelpModal.Render(modal)
 
 	// Use terminal dimensions with fallbacks
-	width := m.Width
-	height := m.Height
+	width := m.SizeService.GetWidth()
+	height := m.SizeService.GetHeight()
 	if width == 0 {
 		width = 120
 	}
@@ -268,16 +268,10 @@ func (m Model) renderHelpModal(backgroundView string) string {
 		startX = 0
 	}
 	if startY+modalHeight > height {
-		startY = height - modalHeight
-		if startY < 0 {
-			startY = 0
-		}
+		startY = max(height-modalHeight, 0)
 	}
 	if startX+modalWidth > width {
-		startX = width - modalWidth
-		if startX < 0 {
-			startX = 0
-		}
+		startX = max(width-modalWidth, 0)
 	}
 
 	// Overlay modal onto background - preserve background content with simpler approach
@@ -366,6 +360,6 @@ func (m Model) renderHelpModal(backgroundView string) string {
 // renderActionConfigView renders the action configuration view.
 func (m Model) renderActionConfigView() string {
 	styles := CreateStyleConfig(m.Config.Theme)
-	renderer := NewActionConfigRenderer(styles, m.Config.Theme)
-	return renderer.Render(m.Config.Keybindings.Actions, m.ActionConfigCursor, m.Width, m.Height, "Action Configuration")
+	renderer := NewActionConfigRenderer(styles, m.Config.Theme, m.SizeService, m.RepoManager, m.Config)
+	return renderer.Render(m.Config.Keybindings.Actions, m.ActionConfigCursor, m.SizeService.GetWidth(), m.SizeService.GetHeight(), "Action Configuration")
 }

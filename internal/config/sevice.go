@@ -1,8 +1,10 @@
 package config
 
+import "github.com/jarmocluyse/git-dash/internal/theme/types"
+
 // ConfigService defines the interface for configuration management.
 type ConfigService interface {
-	Load() (*Config, error)
+	Load(defaultTheme types.Theme, mergeTheme func(types.Theme) types.Theme) (*Config, error)
 	Save(config *Config) error
 }
 
@@ -12,17 +14,17 @@ type FileConfigService struct {
 }
 
 // Load loads configuration from file or creates default if not found.
-func (f *FileConfigService) Load() (*Config, error) {
+func (f *FileConfigService) Load(defaultTheme types.Theme, mergeTheme func(types.Theme) types.Theme) (*Config, error) {
 	configPath, err := f.getConfigPath()
 	if err != nil {
 		return nil, err
 	}
 
 	if !f.configExists(configPath) {
-		return f.createEmptyConfig(), nil
+		return f.createEmptyConfig(defaultTheme), nil
 	}
 
-	return f.loadFromFile(configPath)
+	return f.loadFromFile(configPath, defaultTheme, mergeTheme)
 }
 
 // Save saves configuration to file.

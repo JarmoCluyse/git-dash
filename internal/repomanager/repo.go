@@ -1,5 +1,7 @@
 package repomanager
 
+import "github.com/jarmocluyse/git-dash/internal/theme"
+
 // AddRepo adds a new repository by path.
 func (rm *RepoManager) AddRepo(path string) error {
 	// Check if already exists
@@ -22,7 +24,7 @@ func (rm *RepoManager) AddRepo(path string) error {
 
 	rm.items = append(rm.items, item)
 
-	config, err := rm.configService.Load()
+	config, err := rm.configService.Load(theme.Default(), theme.MergeWithDefault)
 	if err != nil {
 		return err
 	}
@@ -33,13 +35,14 @@ func (rm *RepoManager) AddRepo(path string) error {
 
 // RemoveRepo removes a repository by path.
 func (rm *RepoManager) RemoveRepo(path string) error {
+	// Remove from memory
 	for i, item := range rm.items {
 		if item.Path == path {
 			rm.items = append(rm.items[:i], rm.items[i+1:]...)
 			break
 		}
 	}
-	config, err := rm.configService.Load()
+	config, err := rm.configService.Load(theme.Default(), theme.MergeWithDefault)
 	if err != nil {
 		return err
 	}

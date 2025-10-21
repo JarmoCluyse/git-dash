@@ -11,4 +11,3 @@ Help system rendering and key binding documentation.
 - Help examples and usage information
 - Terminal width-aware help formatting
 - Help text categorization and organization
-

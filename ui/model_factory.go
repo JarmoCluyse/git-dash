@@ -3,43 +3,76 @@ package ui
 import (
 	"github.com/charmbracelet/bubbletea"
 	"github.com/jarmocluyse/git-dash/internal/config"
+	"github.com/jarmocluyse/git-dash/internal/repomanager"
+	"github.com/jarmocluyse/git-dash/internal/theme"
+	"github.com/jarmocluyse/git-dash/ui/handlers"
+	"github.com/jarmocluyse/git-dash/ui/size"
+	"github.com/jarmocluyse/git-dash/ui/types"
 )
 
 // ModelFactory handles creation and initialization of UI models.
 type ModelFactory struct{}
 
-// NewModelFactory creates a new ModelFactory instance.
+// NewModelFactory creates a new model factory instance.
 func NewModelFactory() *ModelFactory {
 	return &ModelFactory{}
 }
 
-// CreateInitialModel creates and returns an initial Model with default configuration.
-func (f *ModelFactory) CreateInitialModel(deps Dependencies) Model {
-	cfg := f.loadConfiguration(deps)
+// CreateInitialModel creates and initializes the main application model.
+func (f *ModelFactory) CreateInitialModel(configService config.ConfigService, repoManager *repomanager.RepoManager, themeService theme.Service) Model {
+	config := f.loadConfiguration(configService)
+	sizeService := size.NewService()
 
-	// The repository manager is already initialized in dependencies
+	// Create handler service factory
+	handlerFactory := handlers.NewFactory(configService, themeService, sizeService, repoManager)
+	handlerService := handlerFactory.CreateHandlerService()
 
 	return Model{
-		Dependencies:     deps,
-		Config:           cfg,
+		ConfigService:    configService,
+		RepoManager:      repoManager,
+		ThemeService:     themeService,
+		SizeService:      sizeService,
+		Config:           config,
 		State:            ListView,
 		Cursor:           0,
+		ScrollOffset:     0,
+		InputField:       "",
+		InputPrompt:      "",
+		ShowHelpModal:    false,
+		Err:              nil,
+		CachedNavItems:   []types.NavigableItem{},
 		NavItemsNeedSync: true,
 
-		// Initialize settings fields
-		SettingsSection: "repositories",
+		// Action configuration
+		ActionConfigCursor:   0,
+		ActionConfigEditMode: false,
+		ActionConfigFieldIdx: 0,
+		ActionConfigAction:   nil,
+		ActionConfigIsNew:    false,
+
+		// Settings
+		SettingsSection: "repositories", // Default to repositories section
 		SettingsCursor:  0,
 
-		// Initialize repository management fields
-		RepoActiveSection: "list", // Start with repository list active
+		// Action editing
+		ActionEditMode:      false,
+		ActionEditValue:     "",
+		ActionEditFieldType: "",
+		ActionEditItemIndex: 0,
+
+		// Theme editing
+		ThemeEditMode:      false,
+		ThemeEditValue:     "",
+		ThemeEditItemIndex: 0,
+
+		// Repository management
+		RepoActiveSection: "list", // Default to list
 		RepoExplorer:      nil,    // Will be initialized when needed
 		RepoPasteMode:     false,
 		RepoPasteValue:    "",
 
 		// Initialize handler instances
-		KeyHandler:        NewKeyHandler(),
-		NavigationHandler: NewNavigationHandler(),
-		RepositoryHandler: NewRepositoryOperationHandler(),
+		HandlerService: handlerService,
 	}
 }
 
@@ -49,8 +82,8 @@ func (f *ModelFactory) InitializeModel(m Model) tea.Cmd {
 }
 
 // loadConfiguration loads the application configuration or returns default config.
-func (f *ModelFactory) loadConfiguration(deps Dependencies) *config.Config {
-	cfg, err := deps.GetConfigService().Load()
+func (f *ModelFactory) loadConfiguration(configService config.ConfigService) *config.Config {
+	cfg, err := configService.Load(theme.Default(), theme.MergeWithDefault)
 	if err != nil {
 		return &config.Config{RepositoryPaths: []string{}}
 	}

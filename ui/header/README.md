@@ -11,4 +11,3 @@ Application header display and status information.
 - Theme-aware header styling
 - Header layout and positioning
 - Status indicator integration
-

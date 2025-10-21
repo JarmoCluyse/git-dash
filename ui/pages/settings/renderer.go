@@ -11,6 +11,7 @@ import (
 	"github.com/jarmocluyse/git-dash/ui/components/direxplorer"
 	"github.com/jarmocluyse/git-dash/ui/components/help"
 	"github.com/jarmocluyse/git-dash/ui/header"
+	"github.com/jarmocluyse/git-dash/ui/size"
 )
 
 type SettingsSection string
@@ -36,36 +37,43 @@ type Renderer struct {
 }
 
 // NewRenderer creates a new settings page renderer
-func NewRenderer(styles StyleConfig, themeConfig types.Theme) *Renderer {
+func NewRenderer(styles StyleConfig, themeConfig types.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *Renderer {
 	return &Renderer{
 		styles: styles,
 		theme:  themeConfig,
-		header: header.NewRenderer(themeConfig),
+		header: header.NewRenderer(themeConfig, sizeService, repomanager, config),
 	}
 }
 
 // Render renders the settings page with all sections
-func (r *Renderer) Render(data SettingsData, currentSection SettingsSection, cursor int, width, height int, themeEditMode bool, themeEditValue string, actionEditMode bool, actionEditValue string, actionEditFieldType string, actionEditItemIndex int, repoActiveSection string, repoExplorer *direxplorer.Explorer, repoPasteMode bool, repoPasteValue string) string {
-	content := r.header.RenderWithCountAndSpacing("git-dash", "", 1, width)
-	content += r.header.RenderWithSpacing("Settings", width)
+func (r *Renderer) Render(data SettingsData, currentSection SettingsSection, cursor int, width, height int, themeEditMode bool, themeEditValue string, actionEditMode bool, actionEditValue string, actionEditFieldType string, actionEditItemIndex int, repoActiveSection string, repoExplorer *direxplorer.Explorer, repoPasteMode bool, repoPasteValue string, scrollOffset int) string {
+	// Build content with git-dash title like other pages
+	content := r.header.RenderTitle()
+	content += r.header.RenderSpacing("")
 
+	// Add settings-specific header
+	content += r.header.RenderSubtitle("Settings", "")
+	content += "\n"
 	content += r.renderSectionNavigation(currentSection, width)
 	content += "\n"
 
+	// Add section content
 	switch currentSection {
 	case RepositoriesSection:
 		content += r.renderRepositoriesSection(data.Repositories, cursor, width, height, repoActiveSection, repoExplorer, repoPasteMode, repoPasteValue)
 	case ActionsSection:
 		content += r.renderActionsSection(data.Actions, cursor, width, actionEditMode, actionEditValue, actionEditFieldType, actionEditItemIndex)
 	case ThemeSection:
-		content += r.renderThemeSection(data.Theme, cursor, width, themeEditMode, themeEditValue)
+		content += r.renderThemeSection(data.Theme, cursor, width, height, themeEditMode, themeEditValue, scrollOffset)
 	}
 
-	// Use help component to render with bottom-aligned help
+	// Use help component the same way as other pages
 	helpBuilder := help.NewBuilder(r.styles.Help)
 	bindings := r.getHelpBindings(currentSection)
 
-	return helpBuilder.RenderWithBottomHelpAndHeader(content, bindings, width, height, 4)
+	// Settings pages have more header content than other pages
+	// git-dash title + spacing + "Settings" + navigation + section titles
+	return helpBuilder.RenderWithBottomHelpAndHeader(content, bindings, width, height, 8)
 }
 
 // renderSectionNavigation renders the section tabs
@@ -132,8 +140,8 @@ func (r *Renderer) renderActionsSection(actions []config.Action, cursor int, wid
 	return content
 }
 
-// renderThemeSection renders the theme settings section with full editor
-func (r *Renderer) renderThemeSection(themeConfig types.Theme, cursor int, width int, themeEditMode bool, themeEditValue string) string {
+// renderThemeSection renders the theme settings section with full editor and scroll support
+func (r *Renderer) renderThemeSection(themeConfig types.Theme, cursor int, width, height int, themeEditMode bool, themeEditValue string, scrollOffset int) string {
 	var content string
 	content += r.styles.SectionTitle.Render("Theme Editor:") + "\n\n"
 
@@ -145,18 +153,51 @@ func (r *Renderer) renderThemeSection(themeConfig types.Theme, cursor int, width
 		return content
 	}
 
-	// Group items by category for display
-	categories := r.groupThemeItemsByCategory(themeItems)
+	// Calculate visible window for scrolling
+	// Reserve space for section title (2 lines), help (1 line), headers, and category titles
+	headerLines := 8 // git-dash title + spacing + "Settings" + navigation + section title + empty line
+	helpLines := 1
+	availableHeight := height - headerLines - helpLines
 
+	// Reserve space for category titles (4 categories * 2 lines each = 8 lines)
+	categoryHeaderSpace := 8
+	itemsPerScreen := availableHeight - categoryHeaderSpace
+	if itemsPerScreen < 5 {
+		itemsPerScreen = 5 // Minimum reasonable number
+	}
+
+	// Apply scroll windowing
+	start := scrollOffset
+	end := start + itemsPerScreen
+	if start >= len(themeItems) {
+		start = max(len(themeItems)-1, 0)
+	}
+	if end > len(themeItems) {
+		end = len(themeItems)
+	}
+
+	// Get visible items
+	var visibleItems []ThemeItem
+	if len(themeItems) > 0 && start < end {
+		visibleItems = themeItems[start:end]
+	}
+
+	// Group visible items by category for display
+	categories := r.groupThemeItemsByCategory(visibleItems)
+
+	// Adjust cursor to be relative to visible window
+	relativeCursor := cursor - scrollOffset
+
+	// Track items as we render to match cursor position
 	itemIndex := 0
 	for _, category := range []string{"Colors", "Status Indicators", "Repository Icons", "UI Icons"} {
-		if items, exists := categories[category]; exists {
+		if items, exists := categories[category]; exists && len(items) > 0 {
 			// Category header
 			content += r.styles.SectionTitle.Render(fmt.Sprintf("%s:", category)) + "\n"
 
 			// Render items in this category
 			for _, item := range items {
-				isSelected := itemIndex == cursor
+				isSelected := itemIndex == relativeCursor
 				if themeEditMode && isSelected {
 					// Show edit mode for this item (2 lines)
 					content += r.renderThemeItemEdit(item.name, themeEditValue, item.itemType, width)
@@ -631,4 +672,12 @@ func (r *Renderer) getHelpBindings(currentSection SettingsSection) []help.KeyBin
 	default:
 		return commonBindings
 	}
+}
+
+// max returns the maximum of two integers
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }

@@ -10,4 +10,3 @@ Reusable UI components shared across pages.
 - Cross-page component consistency
 - Reusable styling patterns
 - Component interface definitions
-

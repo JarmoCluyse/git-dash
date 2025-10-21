@@ -3,22 +3,15 @@ package theme
 import "github.com/jarmocluyse/git-dash/internal/theme/types"
 
 // LoadTheme loads the theme from configuration, merging with defaults.
-func (m *Manager) LoadTheme() (*types.Theme, error) {
-	// Start with default theme
-	currentTheme := Default()
+func (m *Manager) LoadTheme(configTheme *types.Theme) (*types.Theme, error) {
+	var currentTheme types.Theme
 
-	// Load configuration if available
-	if m.configService != nil {
-		config, err := m.configService.Load()
-		if err != nil {
-			// If config can't be loaded, just use defaults
-			m.currentTheme = &currentTheme
-			return &currentTheme, nil
-		}
-
+	if configTheme != nil {
 		// Merge user theme with defaults
-		// Since Theme is a value type, we can directly merge it
-		currentTheme = MergeWithDefault(config.Theme)
+		currentTheme = MergeWithDefault(*configTheme)
+	} else {
+		// Use default theme
+		currentTheme = Default()
 	}
 
 	m.currentTheme = &currentTheme
@@ -28,11 +21,7 @@ func (m *Manager) LoadTheme() (*types.Theme, error) {
 // GetTheme returns the current theme, loading it if necessary.
 func (m *Manager) GetTheme() *types.Theme {
 	if m.currentTheme == nil {
-		// Load theme if not already loaded
-		if loadedTheme, err := m.LoadTheme(); err == nil {
-			return loadedTheme
-		}
-		// Fallback to default if loading fails
+		// Fallback to default if not loaded
 		defaultTheme := Default()
 		m.currentTheme = &defaultTheme
 	}
@@ -40,8 +29,8 @@ func (m *Manager) GetTheme() *types.Theme {
 }
 
 // RefreshTheme reloads the theme from configuration.
-func (m *Manager) RefreshTheme() error {
-	_, err := m.LoadTheme()
+func (m *Manager) RefreshTheme(configTheme *types.Theme) error {
+	_, err := m.LoadTheme(configTheme)
 	return err
 }
 

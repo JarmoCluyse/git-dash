@@ -23,7 +23,7 @@ func (h *RepositoryOperationHandler) ToggleRepositorySelection(m Model) (Model, 
 
 // DeleteSelectedRepository removes the currently selected repository.
 func (h *RepositoryOperationHandler) DeleteSelectedRepository(m Model) (Model, tea.Cmd) {
-	items := m.Dependencies.GetRepoManager().GetItems()
+	items := m.RepoManager.GetItems()
 
 	if len(items) == 0 || m.Cursor >= len(items) {
 		return m, nil
@@ -31,7 +31,7 @@ func (h *RepositoryOperationHandler) DeleteSelectedRepository(m Model) (Model, t
 
 	// Remove by path instead of index
 	selectedPath := items[m.Cursor].Path
-	m.Dependencies.GetRepoManager().RemoveRepo(selectedPath)
+	m.RepoManager.RemoveRepo(selectedPath)
 
 	navigationHandler := NewNavigationHandler()
 	m.Cursor = navigationHandler.AdjustCursorAfterDeletion(m)
@@ -42,14 +42,14 @@ func (h *RepositoryOperationHandler) DeleteSelectedRepository(m Model) (Model, t
 // AddRepository adds a new repository from the given path.
 func (h *RepositoryOperationHandler) AddRepository(m Model, path string) error {
 	// Add the repository using the repository manager
-	m.Dependencies.GetRepoManager().AddRepo(path)
+	m.RepoManager.AddRepo(path)
 	m.NavItemsNeedSync = true
 	return nil
 }
 
 // RemoveRepositoryByPath removes a repository by its path.
 func (h *RepositoryOperationHandler) RemoveRepositoryByPath(m Model, path string) {
-	m.Dependencies.GetRepoManager().RemoveRepo(path)
+	m.RepoManager.RemoveRepo(path)
 	m.NavItemsNeedSync = true
 }
 

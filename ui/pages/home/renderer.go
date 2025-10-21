@@ -10,6 +10,7 @@ import (
 	theme "github.com/jarmocluyse/git-dash/internal/theme/types"
 	"github.com/jarmocluyse/git-dash/ui/components/help"
 	"github.com/jarmocluyse/git-dash/ui/header"
+	"github.com/jarmocluyse/git-dash/ui/size"
 	"github.com/jarmocluyse/git-dash/ui/types"
 )
 
@@ -21,17 +22,18 @@ type Renderer struct {
 }
 
 // NewRenderer creates a new home page renderer
-func NewRenderer(styles StyleConfig, themeConfig theme.Theme) *Renderer {
+func NewRenderer(styles StyleConfig, themeConfig theme.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *Renderer {
 	return &Renderer{
 		styles: styles,
 		theme:  themeConfig,
-		header: header.NewRenderer(themeConfig),
+		header: header.NewRenderer(themeConfig, sizeService, repomanager, config),
 	}
 }
 
 // RenderRepositoryList renders the main repository list view
 func (r *Renderer) RenderRepositoryList(repositories []*repomanager.RepoItem, summaryData repomanager.SummaryData, cursor int, width, height int, actions []config.Action, configTitle string) string {
-	content := r.header.RenderWithCountAndSpacing("git-dash", configTitle, len(repositories), width)
+	content := r.header.RenderTitle()
+	content += r.header.RenderSpacing("")
 
 	// Add summary header for repository list
 	content += r.renderSummary(summaryData, width)
@@ -61,7 +63,8 @@ func (r *Renderer) RenderRepositoryList(repositories []*repomanager.RepoItem, su
 
 // RenderNavigableList renders the navigable repository list (with worktrees as separate items)
 func (r *Renderer) RenderNavigableList(items []types.NavigableItem, summaryData repomanager.SummaryData, cursor int, width, height int, actions []config.Action, configTitle string) string {
-	content := r.header.RenderWithCountAndSpacing("git-dash", configTitle, len(items), width)
+	content := r.header.RenderTitle()
+	content += r.header.RenderSpacing("")
 
 	// Add summary header
 	content += r.renderSummaryHeader(summaryData, width)

@@ -12,4 +12,3 @@ Main repository list view and primary application interface.
 - Repository count and summary display
 - Home-specific key bindings and actions
 - Primary application dashboard
-

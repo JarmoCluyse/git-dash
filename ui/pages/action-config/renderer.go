@@ -6,9 +6,11 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/jarmocluyse/git-dash/internal/config"
+	"github.com/jarmocluyse/git-dash/internal/repomanager"
 	"github.com/jarmocluyse/git-dash/internal/theme/types"
 	"github.com/jarmocluyse/git-dash/ui/components/help"
 	"github.com/jarmocluyse/git-dash/ui/header"
+	"github.com/jarmocluyse/git-dash/ui/size"
 )
 
 // Renderer handles rendering of the action configuration page
@@ -19,18 +21,19 @@ type Renderer struct {
 }
 
 // NewRenderer creates a new action config page renderer
-func NewRenderer(styles StyleConfig, themeConfig types.Theme) *Renderer {
+func NewRenderer(styles StyleConfig, themeConfig types.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *Renderer {
 	return &Renderer{
 		styles: styles,
 		theme:  themeConfig,
-		header: header.NewRenderer(themeConfig),
+		header: header.NewRenderer(themeConfig, sizeService, repomanager, config),
 	}
 }
 
 // Render renders the action configuration page
 func (r *Renderer) Render(actions []config.Action, cursor int, width, height int) string {
-	content := r.header.RenderWithCountAndSpacing("git-dash", "", 1, width)
-	content += r.header.RenderWithSpacing("Action Configuration", width)
+	content := r.header.RenderTitle()
+	content += r.header.RenderSubtitle("Action Configuration", "")
+	content += r.header.RenderSpacing("")
 
 	if len(actions) == 0 {
 		content += r.styles.EmptyState.Render("No custom actions configured. Press 'a' to add a new action.") + "\n\n"
@@ -59,8 +62,9 @@ func (r *Renderer) RenderActionEditor(action *config.Action, currentField int, w
 		title = "Add New Action"
 	}
 
-	content := r.header.RenderWithCountAndSpacing("git-dash", "", 1, width)
-	content += r.header.RenderWithSpacing(title, width)
+	content := r.header.RenderTitle()
+	content += r.header.RenderSubtitle(title, "")
+	content += r.header.RenderSpacing("")
 
 	fields := []struct {
 		label string

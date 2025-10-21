@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jarmocluyse/git-dash/internal/config"
 	"github.com/jarmocluyse/git-dash/internal/repomanager"
 	theme "github.com/jarmocluyse/git-dash/internal/theme/types"
 	"github.com/jarmocluyse/git-dash/ui/components/help"
 	"github.com/jarmocluyse/git-dash/ui/header"
+	"github.com/jarmocluyse/git-dash/ui/size"
 	"github.com/jarmocluyse/git-dash/ui/types"
 )
 
@@ -19,11 +21,11 @@ type Renderer struct {
 }
 
 // NewRenderer creates a new details page renderer
-func NewRenderer(styles StyleConfig, themeConfig theme.Theme) *Renderer {
+func NewRenderer(styles StyleConfig, themeConfig theme.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *Renderer {
 	return &Renderer{
 		styles: styles,
 		theme:  themeConfig,
-		header: header.NewRenderer(themeConfig),
+		header: header.NewRenderer(themeConfig, sizeService, repomanager, config),
 	}
 }
 
@@ -39,8 +41,8 @@ func (r *Renderer) Render(item types.NavigableItem, width, height int) string {
 	}
 
 	// Build content with git-dash title like home page, then repository details title
-	content := r.header.RenderWithCountAndSpacing("git-dash", "", 1, width)
-	content += "\n"
+	content := r.header.RenderTitle()
+	content += r.header.RenderSpacing("")
 
 	// Add bordered details content
 	borderedContent := r.styles.Border.

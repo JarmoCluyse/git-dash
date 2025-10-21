@@ -1,8 +1,10 @@
 package repomanager
 
+import "github.com/jarmocluyse/git-dash/internal/theme"
+
 // Init initializes the repository manager by loading paths from config and building the item list.
 func (rm *RepoManager) Init() error {
-	config, err := rm.configService.Load()
+	config, err := rm.configService.Load(theme.Default(), theme.MergeWithDefault)
 	if err != nil {
 		return err
 	}

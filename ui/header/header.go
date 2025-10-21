@@ -6,72 +6,87 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/jarmocluyse/git-dash/internal/config"
+	"github.com/jarmocluyse/git-dash/internal/repomanager"
 	"github.com/jarmocluyse/git-dash/internal/theme/types"
+	"github.com/jarmocluyse/git-dash/ui/size"
 )
 
 // Renderer handles rendering of application headers/titles.
 type Renderer struct {
-	titleStyle lipgloss.Style
+	titleStyle  lipgloss.Style
+	sizeService size.Service
+	repomanager *repomanager.RepoManager
+	config      *config.Config
 }
 
-// NewRenderer creates a new header renderer with the given theme.
-func NewRenderer(themeConfig types.Theme) *Renderer {
+// NewRenderer creates a new header renderer with the given theme and size service.
+func NewRenderer(
+	themeConfig types.Theme,
+	sizeService size.Service,
+	repomanager *repomanager.RepoManager,
+	config *config.Config,
+) *Renderer {
 	return &Renderer{
 		titleStyle: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(lipgloss.Color(themeConfig.Colors.Title)).
 			Background(lipgloss.Color(themeConfig.Colors.TitleBackground)).
 			Padding(0, 1),
+		sizeService: sizeService,
+		repomanager: repomanager,
+		config:      config,
 	}
 }
 
-// Render renders a header with the given title text and width.
-func (h *Renderer) Render(title string, width int) string {
-	if width <= 0 {
-		width = 80 // Default width
+// Render renders a header with the given title text.
+func (h *Renderer) RenderTitle() string {
+	width := h.sizeService.GetWidth()
+	title := "git-dash"
+	configName := h.config.Title
+	repoCount := len(h.repomanager.GetItems())
+
+	leftContent := fmt.Sprintf("%s", title)
+	var rightContent string
+	if configName == "" {
+		rightContent = fmt.Sprintf("(%d)", repoCount)
+
+	} else {
+		rightContent = fmt.Sprintf("%s - (%d)", configName, repoCount)
+
 	}
-	return h.titleStyle.Width(width).Render(title)
+
+	totalContentWidth := len(leftContent) + len(rightContent)
+	spacing := h.sizeService.GetContentWidth() - totalContentWidth
+
+	var content string
+	if spacing < 0 {
+		content = leftContent
+		return h.titleStyle.Width(width).Render(content)
+	}
+
+	content = leftContent + strings.Repeat(" ", spacing) + rightContent
+	return h.titleStyle.Width(width).Render(content)
 }
 
 // RenderWithCount renders a header with title on left and count on right.
-func (h *Renderer) RenderWithCount(appName, configTitle string, count int, width int) string {
-	if width <= 0 {
-		width = 80 // Default width
-	}
-
-	// Build left side: "git-dash" and optional config title
-	leftContent := appName
-	if configTitle != "" {
-		leftContent = fmt.Sprintf("%s - %s", appName, configTitle)
-	}
-
-	// Build right side: repo count
-	rightContent := fmt.Sprintf("(%d)", count)
-
-	// Calculate available space for spacing
-	totalContentWidth := len(leftContent) + len(rightContent)
-	availableWidth := width - 2 // Account for padding
+func (h *Renderer) RenderSubtitle(leftInfo, rightInfo string) string {
+	width := h.sizeService.GetWidth()
+	totalContentWidth := len(leftInfo) + len(rightInfo)
+	spacing := h.sizeService.GetContentWidth() - totalContentWidth
 
 	var content string
-	if totalContentWidth >= availableWidth {
-		// Not enough space, just use left content
-		content = leftContent
-	} else {
-		// Add spacing between left and right content
-		spacing := availableWidth - totalContentWidth
-		content = leftContent + strings.Repeat(" ", spacing) + rightContent
+	if spacing < 0 {
+		content = leftInfo
+		return h.titleStyle.Width(width).Render(content)
 	}
 
+	content = leftInfo + strings.Repeat(" ", spacing) + rightInfo
 	return h.titleStyle.Width(width).Render(content)
 }
 
 // RenderWithSpacing renders a header with title and adds 2 newlines below.
 // Returns 3 total lines: 1 for header + 2 for spacing.
-func (h *Renderer) RenderWithSpacing(title string, width int) string {
-	return h.Render(title, width) + "\n\n"
-}
-
-// RenderWithCountAndSpacing renders a header with count and adds 1 newline below.
-func (h *Renderer) RenderWithCountAndSpacing(appName, configTitle string, count int, width int) string {
-	return h.RenderWithCount(appName, configTitle, count, width) + "\n"
+func (h *Renderer) RenderSpacing(title string) string {
+	return "\n"
 }

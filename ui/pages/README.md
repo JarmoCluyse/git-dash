@@ -10,4 +10,3 @@ Individual application pages and their specific functionality.
 - Page-specific event handling
 - Content organization and display
 - Page lifecycle management
-

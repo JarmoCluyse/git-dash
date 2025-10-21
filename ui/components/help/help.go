@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/jarmocluyse/git-dash/ui/layout"
+	"github.com/jarmocluyse/git-dash/ui/size"
 	"golang.org/x/term"
 )
 
@@ -82,7 +83,10 @@ func (b *Builder) RenderWithBottomHelpAndHeader(content string, bindings []KeyBi
 
 	// Always use HeightCalculator for consistent height calculations
 	// It handles the case where height=0 by using a sensible default
-	calc := layout.NewHeightCalculator()
+	// Create a temporary size service for the layout calculator
+	sizeService := size.NewService()
+	sizeService.UpdateSize(width, height)
+	calc := layout.NewHeightCalculator(sizeService)
 
 	// Validate terminal height (this will use default if height is 0)
 	correctedHeight, _ := calc.ValidateTerminalHeight(height)
@@ -93,10 +97,7 @@ func (b *Builder) RenderWithBottomHelpAndHeader(content string, bindings []KeyBi
 	// Calculate padding to push help to the very last line of terminal
 	// Use the original working calculation with the correct offset
 	totalSpaceAvailable := correctedHeight - headerLines
-	paddingLines := totalSpaceAvailable - contentLines - 1 + 3
-	if paddingLines < 0 {
-		paddingLines = 0
-	}
+	paddingLines := max(totalSpaceAvailable-contentLines-1+3, 0)
 
 	// Split content into lines and truncate if necessary
 	lines := strings.Split(content, "\n")

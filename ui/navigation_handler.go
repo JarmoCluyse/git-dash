@@ -39,14 +39,14 @@ func (h *NavigationHandler) MoveCursorDown(m Model) Model {
 // GetVisibleItemCount returns the number of visible items based on terminal height.
 func (h *NavigationHandler) GetVisibleItemCount(m Model) int {
 	// Use the height calculator to determine content area
-	calc := layout.NewHeightCalculator()
+	calc := layout.NewHeightCalculator(m.SizeService)
 
 	// Reserve space for help (1 line) and any header lines (varies by page)
 	// For home page, typically 4 header lines
 	headerLines := 4
 	helpLines := 1
 
-	contentHeight, _ := calc.CalculateContentAreaHeight(m.Height, headerLines+helpLines)
+	contentHeight, _ := calc.CalculateContentAreaHeight(headerLines + helpLines)
 	if contentHeight < 3 {
 		contentHeight = 15
 	}
@@ -59,7 +59,7 @@ func (h *NavigationHandler) GetVisibleItemCount(m Model) int {
 
 // AdjustCursorAfterDeletion adjusts cursor position after a repository deletion.
 func (h *NavigationHandler) AdjustCursorAfterDeletion(m Model) int {
-	items := m.Dependencies.GetRepoManager().GetItems()
+	items := m.RepoManager.GetItems()
 	maxValidIndex := len(items) - 1
 
 	if maxValidIndex < 0 {

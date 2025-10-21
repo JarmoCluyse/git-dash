@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jarmocluyse/git-dash/internal/theme"
+	"github.com/jarmocluyse/git-dash/internal/theme/types"
 	"gopkg.in/yaml.v3"
 )
 
@@ -34,10 +34,7 @@ func (f *FileConfigService) configExists(path string) bool {
 }
 
 // createEmptyConfig creates a default configuration.
-func (f *FileConfigService) createEmptyConfig() *Config {
-	// Use the default theme from code
-	loadedTheme := theme.Default()
-
+func (f *FileConfigService) createEmptyConfig(defaultTheme types.Theme) *Config {
 	// Default actions with keybindings
 	defaultActions := []Action{
 		{
@@ -58,7 +55,7 @@ func (f *FileConfigService) createEmptyConfig() *Config {
 
 	return &Config{
 		RepositoryPaths: []string{},
-		Theme:           loadedTheme,
+		Theme:           defaultTheme,
 		Keybindings: Keybindings{
 			Actions: defaultActions,
 		},
@@ -66,14 +63,14 @@ func (f *FileConfigService) createEmptyConfig() *Config {
 }
 
 // loadFromFile loads configuration from YAML file.
-func (f *FileConfigService) loadFromFile(path string) (*Config, error) {
+func (f *FileConfigService) loadFromFile(path string, defaultTheme types.Theme, mergeTheme func(types.Theme) types.Theme) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 
 	// Start with default config
-	config := f.createEmptyConfig()
+	config := f.createEmptyConfig(defaultTheme)
 
 	// Decode YAML over the defaults
 	err = yaml.Unmarshal(data, config)
@@ -82,7 +79,7 @@ func (f *FileConfigService) loadFromFile(path string) (*Config, error) {
 	}
 
 	// Merge user theme overrides with code defaults
-	config.Theme = theme.MergeWithDefault(config.Theme)
+	config.Theme = mergeTheme(config.Theme)
 
 	return config, nil
 }

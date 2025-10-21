@@ -8,6 +8,7 @@ import (
 	actionconfig "github.com/jarmocluyse/git-dash/ui/pages/action-config"
 	"github.com/jarmocluyse/git-dash/ui/pages/home"
 	settings "github.com/jarmocluyse/git-dash/ui/pages/settings"
+	"github.com/jarmocluyse/git-dash/ui/size"
 	"github.com/jarmocluyse/git-dash/ui/types"
 )
 
@@ -16,7 +17,7 @@ type ListViewRenderer struct {
 }
 
 // NewListViewRenderer creates a new list view renderer with the given styles and theme.
-func NewListViewRenderer(styles StyleConfig, themeConfig theme.Theme) *ListViewRenderer {
+func NewListViewRenderer(styles StyleConfig, themeConfig theme.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *ListViewRenderer {
 	homeStyles := home.StyleConfig{
 		Item:              styles.Item,
 		SelectedItem:      styles.SelectedItem,
@@ -34,7 +35,7 @@ func NewListViewRenderer(styles StyleConfig, themeConfig theme.Theme) *ListViewR
 		IconWorktree:      styles.IconWorktree,
 	}
 	return &ListViewRenderer{
-		homeRenderer: home.NewRenderer(homeStyles, themeConfig),
+		homeRenderer: home.NewRenderer(homeStyles, themeConfig, sizeService, repomanager, config),
 	}
 }
 
@@ -54,14 +55,14 @@ type ActionConfigRenderer struct {
 }
 
 // NewActionConfigRenderer creates a new action config renderer.
-func NewActionConfigRenderer(styles StyleConfig, themeConfig theme.Theme) *ActionConfigRenderer {
+func NewActionConfigRenderer(styles StyleConfig, themeConfig theme.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *ActionConfigRenderer {
 	actionConfigStyles := actionconfig.StyleConfig{
 		Item:         styles.Item,
 		SelectedItem: styles.SelectedItem,
 		Help:         styles.Help,
 	}
 	return &ActionConfigRenderer{
-		actionConfigRenderer: actionconfig.NewRenderer(actionConfigStyles, themeConfig),
+		actionConfigRenderer: actionconfig.NewRenderer(actionConfigStyles, themeConfig, sizeService, repomanager, config),
 	}
 }
 
@@ -76,7 +77,7 @@ type SettingsRenderer struct {
 }
 
 // NewSettingsRenderer creates a new settings renderer.
-func NewSettingsRenderer(styles StyleConfig, themeConfig theme.Theme) *SettingsRenderer {
+func NewSettingsRenderer(styles StyleConfig, themeConfig theme.Theme, sizeService size.Service, repomanager *repomanager.RepoManager, config *config.Config) *SettingsRenderer {
 	settingsStyles := settings.StyleConfig{
 		Item:         styles.Item,
 		SelectedItem: styles.SelectedItem,
@@ -85,11 +86,11 @@ func NewSettingsRenderer(styles StyleConfig, themeConfig theme.Theme) *SettingsR
 		SectionTitle: styles.Item,
 	}
 	return &SettingsRenderer{
-		settingsRenderer: settings.NewRenderer(settingsStyles, themeConfig),
+		settingsRenderer: settings.NewRenderer(settingsStyles, themeConfig, sizeService, repomanager, config),
 	}
 }
 
 // Render renders the settings view.
-func (r *SettingsRenderer) Render(data settings.SettingsData, currentSection settings.SettingsSection, cursor int, width, height int, themeEditMode bool, themeEditValue string, actionEditMode bool, actionEditValue string, actionEditFieldType string, actionEditItemIndex int, repoActiveSection string, repoExplorer *direxplorer.Explorer, repoPasteMode bool, repoPasteValue string) string {
-	return r.settingsRenderer.Render(data, currentSection, cursor, width, height, themeEditMode, themeEditValue, actionEditMode, actionEditValue, actionEditFieldType, actionEditItemIndex, repoActiveSection, repoExplorer, repoPasteMode, repoPasteValue)
+func (r *SettingsRenderer) Render(data settings.SettingsData, currentSection settings.SettingsSection, cursor int, width, height int, themeEditMode bool, themeEditValue string, actionEditMode bool, actionEditValue string, actionEditFieldType string, actionEditItemIndex int, repoActiveSection string, repoExplorer *direxplorer.Explorer, repoPasteMode bool, repoPasteValue string, scrollOffset int) string {
+	return r.settingsRenderer.Render(data, currentSection, cursor, width, height, themeEditMode, themeEditValue, actionEditMode, actionEditValue, actionEditFieldType, actionEditItemIndex, repoActiveSection, repoExplorer, repoPasteMode, repoPasteValue, scrollOffset)
 }

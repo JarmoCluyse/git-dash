@@ -12,4 +12,3 @@ Repository detail view showing Git status and file information.
 - Repository metadata display
 - Status-specific styling and indicators
 - Detailed error information display
-

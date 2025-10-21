@@ -11,4 +11,3 @@ Layout calculations and responsive UI dimensions.
 - Layout constraint management
 - Dynamic resizing support
 - Viewport calculation utilities
-

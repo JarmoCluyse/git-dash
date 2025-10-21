@@ -11,4 +11,3 @@ Shared UI types and navigation state management.
 - View state management types
 - UI event type definitions
 - Common interface definitions
-

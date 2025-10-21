@@ -7,27 +7,28 @@ import (
 	"github.com/jarmocluyse/git-dash/internal/theme"
 	themeTypes "github.com/jarmocluyse/git-dash/internal/theme/types"
 	"github.com/jarmocluyse/git-dash/ui/components/direxplorer"
+	"github.com/jarmocluyse/git-dash/ui/handlers"
+	handlerTypes "github.com/jarmocluyse/git-dash/ui/handlers/types"
+	"github.com/jarmocluyse/git-dash/ui/size"
 	"github.com/jarmocluyse/git-dash/ui/types"
 )
 
-type ViewState int
+// Use ViewState from handlers package as canonical
+type ViewState = handlerTypes.ViewState
 
 const (
-	ListView ViewState = iota
-	SettingsView
-	DetailsView
-	ActionConfigView
+	ListView         = handlerTypes.ListView
+	SettingsView     = handlerTypes.SettingsView
+	DetailsView      = handlerTypes.DetailsView
+	ActionConfigView = handlerTypes.ActionConfigView
+	HelpModal        = handlerTypes.HelpModal
 )
 
-// Dependencies interface defines what the UI needs from the application layer
-type Dependencies interface {
-	GetConfigService() config.ConfigService
-	GetRepoManager() *repomanager.RepoManager
-	GetThemeService() theme.Service
-}
-
 type Model struct {
-	Dependencies     Dependencies
+	ConfigService    config.ConfigService
+	RepoManager      *repomanager.RepoManager
+	ThemeService     theme.Service
+	SizeService      size.Service
 	Config           *config.Config
 	State            ViewState
 	PreviousState    ViewState // Track the previous state for navigation
@@ -36,8 +37,6 @@ type Model struct {
 	InputField       string
 	InputPrompt      string
 	ShowHelpModal    bool
-	Width            int
-	Height           int
 	Err              error
 	CachedNavItems   []types.NavigableItem // Cache for navigable items
 	NavItemsNeedSync bool                  // Flag to indicate cache needs update
@@ -72,9 +71,8 @@ type Model struct {
 	RepoPasteValue    string                // Current paste input value
 
 	// Handler instances for separated concerns
-	KeyHandler        *KeyHandler
-	NavigationHandler *NavigationHandler
-	RepositoryHandler *RepositoryOperationHandler
+	// HandlerService provides the new key handling system
+	HandlerService handlers.Service
 }
 
 type StyleConfig struct {

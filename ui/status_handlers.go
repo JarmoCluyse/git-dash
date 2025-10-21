@@ -11,7 +11,7 @@ type StatusUpdateComplete struct{}
 func (m Model) updateRepositoryStatuses() tea.Cmd {
 	return tea.Cmd(func() tea.Msg {
 		// Use repo manager to update all statuses
-		m.Dependencies.GetRepoManager().ReloadStatus()
+		m.RepoManager.ReloadStatus()
 
 		// Return a simple message indicating status update is complete
 		return StatusUpdateComplete{}

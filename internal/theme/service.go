@@ -1,16 +1,15 @@
 package theme
 
 import (
-	"github.com/jarmocluyse/git-dash/internal/config"
 	"github.com/jarmocluyse/git-dash/internal/theme/types"
 )
 
 // Service defines the interface for theme management operations.
 type Service interface {
 	// Theme Loading and Access
-	LoadTheme() (*types.Theme, error)
+	LoadTheme(configTheme *types.Theme) (*types.Theme, error)
 	GetTheme() *types.Theme
-	RefreshTheme() error
+	RefreshTheme(configTheme *types.Theme) error
 
 	// Theme Configuration
 	GetDefaultTheme() types.Theme
@@ -19,13 +18,10 @@ type Service interface {
 
 // Manager implements the theme service interface.
 type Manager struct {
-	currentTheme  *types.Theme
-	configService config.ConfigService
+	currentTheme *types.Theme
 }
 
 // NewManager creates a new theme manager instance.
-func NewManager(configService config.ConfigService) *Manager {
-	return &Manager{
-		configService: configService,
-	}
+func NewManager() *Manager {
+	return &Manager{}
 }

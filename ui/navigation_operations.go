@@ -8,14 +8,14 @@ import (
 // getVisibleItemCount calculates how many items can be visible based on terminal height.
 func (m Model) getVisibleItemCount() int {
 	// Use the height calculator to determine content area
-	calc := layout.NewHeightCalculator()
+	calc := layout.NewHeightCalculator(m.SizeService)
 
 	// Reserve space for help (1 line) and any header lines (varies by page)
 	// For home page, typically 4 header lines
 	headerLines := 4
 	helpLines := 1
 
-	contentHeight, _ := calc.CalculateContentAreaHeight(m.Height, headerLines+helpLines)
+	contentHeight, _ := calc.CalculateContentAreaHeight(headerLines + helpLines)
 	if contentHeight < 3 {
 		contentHeight = 15 // Fallback minimum for reasonable viewing
 	}
@@ -38,13 +38,13 @@ func (m *Model) getNavigableItems() []types.NavigableItem {
 
 // rebuildNavigableItems rebuilds the cached navigable items using the repository manager.
 func (m *Model) rebuildNavigableItems() {
-	if err := m.Dependencies.GetRepoManager().ReloadWorktrees(); err != nil {
+	if err := m.RepoManager.ReloadWorktrees(); err != nil {
 		// Handle error if needed, for now just continue
 		return
 	}
 
 	// Get the repository items and build navigable items
-	repoItems := m.Dependencies.GetRepoManager().GetItems()
+	repoItems := m.RepoManager.GetItems()
 
 	var items []types.NavigableItem
 	for _, repoItem := range repoItems {

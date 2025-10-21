@@ -12,4 +12,3 @@ Repository management operations and configuration.
 - Management operation confirmation
 - Repository settings modification
 - Bulk repository operations
-

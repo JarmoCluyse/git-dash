@@ -32,7 +32,7 @@ func Default() types.Theme {
 			Dirty:       "󰏫 ",
 			Unpushed:    "󰕒 ",
 			Untracked:   "󰈔 ",
-			Error:       " ",
+			Error:       " ",
 			NotAdded:    "󰝒 ",
 			Selected:    "󰒊 ",
 			SelectedEnd: "▌",

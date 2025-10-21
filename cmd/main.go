@@ -4,6 +4,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -12,7 +13,7 @@ import (
 	"github.com/jarmocluyse/git-dash/internal/env"
 	"github.com/jarmocluyse/git-dash/internal/logging"
 	"github.com/jarmocluyse/git-dash/internal/repomanager"
-	themeService "github.com/jarmocluyse/git-dash/internal/services/theme"
+	"github.com/jarmocluyse/git-dash/internal/theme"
 	"github.com/jarmocluyse/git-dash/ui"
 )
 
@@ -29,6 +30,7 @@ func main() {
 	env.LoadEnvFile()
 	logging.Init()
 
+	// Create services directly
 	var configService config.ConfigService
 	if args.ConfigPath != "" {
 		configService = config.NewFileConfigServiceWithPath(args.ConfigPath)
@@ -38,9 +40,17 @@ func main() {
 
 	// Create services
 	repoManager := repomanager.NewRepoManager(configService)
-	themeManager := themeService.NewManager(configService)
+	themeService := theme.NewManager()
 
-	model := ui.CreateInitialModel(deps)
+	// Initialize the repo manager
+	if err := repoManager.Init(); err != nil {
+		slog.Error("emty repo manager", "error", err)
+		// Handle error gracefully, but continue
+		// The UI can handle an empty repo manager
+	}
+
+	// Create model using factory
+	model := ui.CreateInitialModel(configService, repoManager, themeService)
 	program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion())
 
 	if _, err := program.Run(); err != nil {
