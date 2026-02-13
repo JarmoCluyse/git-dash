@@ -37,10 +37,5 @@ jobs:
     - name: Download dependencies
       run: go mod download
     
-    - name: Build package
-      run: go build -v ./...
-    
     - name: Build CLI tool
-      run: |
-        cd cmd
-        go build -v -o ads-cli
+      run: go build -v -o git-dash ./cmd/git-dash
