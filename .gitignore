@@ -1,11 +1,16 @@
 # Build artifacts
-git-tui
+git-dash
 wip-tui
 *.exe
 
+# Development scripts (optional - keep if you want to commit it)
+# run-dev.sh
+
 # Configuration files
 config.json
+config.development.yaml
 .env
+env.development
 
 # Log files
 *.log
