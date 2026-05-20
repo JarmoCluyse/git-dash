@@ -5,8 +5,8 @@ import (
 )
 
 func (m Model) View() tea.View {
-	s := "What should we buy at the market?\n\n"
-	s += "\nPress q to quit.\n"
-
-	return tea.NewView(s)
+	s := m.pages["home"].String()
+	t := tea.NewView(s)
+	t.AltScreen = true
+	return t
 }
